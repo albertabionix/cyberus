@@ -14,7 +14,7 @@ Cyberus is a 12-DOF quadruped robot dog built by members of [Alberta Bionix](htt
 | Footprint | 194 mm wheelbase, 233 mm track |
 | Actuators | 12 Hiwonder bus servos (4 × HTD-45H, 8 × HX-35HM) |
 | Electronics | NVIDIA Jetson Orin Nano, stereo camera, IMU, 3S LiPo |
-| Cost | About $1,400 CAD in parts |
+| Cost | $1,400 CAD |
 
 Each leg has three degrees of freedom, with one motor enabling hip swing, and two motors driving a five-bar linkage that moves the foot forward, back, up and down.
 
