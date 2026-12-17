@@ -32,7 +32,7 @@ Each leg has three degrees of freedom, with one motor enabling hip swing, and tw
 ## Credits
 
 - The first version of Cyberus was designed and developed as a MEC E 460 capstone project by Alan Sheen, Bryant Casem, Fardeen Madhurjo, Francis Tran, Bobby Zhao, and Amy Jeong.
-- Additional work on the first version of Cyberus was done by Alan Sheen, Dylan Sheen, Ayman Sheikh, and Andrew Chan.
+- Additional work on the first version of Cyberus was done by Alan Sheen, Byrant Casem, Dylan Sheen, Ayman Sheikh, and Andrew Chan.
 - The second version of Cyberus was designed and built as a MEC E 409 project by Simon Wong.
 
 ## License
