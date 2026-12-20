@@ -26,7 +26,7 @@ Each leg has three degrees of freedom, with one motor enabling hip swing, and tw
 |---|---|
 | `cad/` | STEP and STL files |
 | `docs/` | Assembly manual and documentation |
-| `software/` | Jetson bring-up, web control and trot policy |
+| `software/` | [Policy training, robot code, web control page and ROS 2 nodes](software/README.md) |
 | `media/` | Images and videos |
 
 ## Credits
