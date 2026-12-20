@@ -33,6 +33,8 @@ def parse(buf, cmd):
 
 
 class Bus:
+    simulated = False
+
     def __init__(self, port, baud):
         import serial
         self.ser = serial.Serial(port, baud, timeout=0.02)
@@ -82,7 +84,8 @@ class Bus:
 
 
 class MockBus:
-    """Servos that reach their target instantly. For selftest.py."""
+    """Servos that reach their target instantly. For selftest.py and --dry."""
+    simulated = True
 
     def __init__(self, pos):
         self.pos, self.log, self.torque = dict(pos), [], set()

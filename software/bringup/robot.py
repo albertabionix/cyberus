@@ -32,6 +32,7 @@ class Robot:
         self.pose = None
         self.trot = None
         self.batt = None
+        self.misses = None           # battery reads in a row without an answer. None: not asked yet
         self.lock = threading.Lock()
         self.requests = []
         self.vx = self.wz = 0.0
@@ -55,7 +56,8 @@ class Robot:
             trot = {"vx": round(self.trot.vx, 3), "wz": round(self.trot.wz, 2),
                     "stride_mm": round(max((abs(v) for v in s.values()), default=0.0), 1)}
         return {"state": self.state, "msg": self.msg, "calibrated": self.joints is not None, "trot": trot,
-                "batt": None if self.batt is None else round(self.batt / 1000, 2)}
+                "batt": None if self.batt is None else round(self.batt / 1000, 2),
+                "simulated": self.bus.simulated, "servo_board": None if self.misses is None else self.misses < 2}
 
     # ---- helpers
     def _say(self, m):
@@ -149,6 +151,9 @@ class Robot:
         if self.state in ("IDLE", "STAND") and now - getattr(self, "_batt_t", 0.0) > 5.0:
             self._batt_t = now
             self.batt = self.bus.battery_mv()       # display only
+            self.misses = 0 if self.batt is not None else (self.misses or 0) + 1
+            if self.misses == 1:
+                self._batt_t = now - 4.0            # one lost reply can happen: ask again in a second
 
         if self.state == "IDLE":
             if "stand" in reqs and self.joints is None:

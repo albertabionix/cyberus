@@ -10,6 +10,8 @@ import glob
 import json
 import os
 import signal
+import socket
+import struct
 import sys
 import threading
 import time
@@ -28,6 +30,27 @@ PAGE = os.path.join(HERE, "static", "index.html")
 POSE_SVG = os.path.join(HERE, "docs", "leg-calibration-pose.svg")
 
 
+def link_name(ip):
+    """How a browser reached this address of ours: USB, Wi-Fi, Ethernet, local, or None if unknown."""
+    if ip.startswith("127."):
+        return "local"
+    if ip.startswith("192.168.55."):            # the Jetson's USB device network
+        return "USB"
+    try:
+        import fcntl                            # Linux only
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            for _, name in socket.if_nameindex():
+                try:
+                    r = fcntl.ioctl(s, 0x8915, struct.pack("256s", name.encode()[:15]))     # SIOCGIFADDR
+                except OSError:                 # no address on this one
+                    continue
+                if socket.inet_ntoa(r[20:24]) == ip:
+                    return "Wi-Fi" if name.startswith("wl") else "Ethernet" if name.startswith("e") else None
+    except (ImportError, OSError):
+        pass
+    return None
+
+
 def make_handler(robot, manual, calib=None):
     calib = calib or CalWizard(robot, manual)
 
@@ -43,12 +66,19 @@ def make_handler(robot, manual, calib=None):
             self.end_headers()
             self.wfile.write(data)
 
+        def setup(self):
+            super().setup()
+            self.via = link_name(self.connection.getsockname()[0])
+
+        def _status(self):
+            return self._reply(200, {**robot.status(), "via": self.via})
+
         def do_GET(self):
             if self.path == "/":
                 with open(PAGE, "rb") as f:
                     return self._reply(200, f.read(), "text/html")
             if self.path == "/status":
-                return self._reply(200, robot.status())
+                return self._status()
             if self.path == "/calib":
                 return self._reply(200, calib.status())
             if self.path == "/pose.svg" and os.path.exists(POSE_SVG):
@@ -103,7 +133,7 @@ def make_handler(robot, manual, calib=None):
                     return self._reply(400, {"error": "unknown request"})
             except (ValueError, KeyError, json.JSONDecodeError) as e:
                 return self._reply(400, {"error": str(e)})
-            self._reply(200, robot.status())
+            self._status()
 
     return Handler
 
