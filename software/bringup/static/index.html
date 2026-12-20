@@ -27,7 +27,7 @@
   #say { font-size: 32px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; }
   #next { color: var(--quiet); min-height: 1.4em; }
   #err { color: var(--red); font-weight: 600; min-height: 1.4em; }
-  .pair { display: grid; grid-template-columns: 380fr 296fr; gap: 12px; height: 100%; min-height: 0; }
+  .pair { display: grid; grid-template-columns: 396fr 320fr; gap: 12px; height: 100%; min-height: 0; }
   .pair figure { min-height: 0; }
   .pair svg { width: 100%; height: 100%; display: block; }
   .hint { font-size: 14px; color: var(--quiet); max-width: 74ch; }
@@ -181,8 +181,8 @@
 
 <section class="views" aria-label="Robot now">
   <div class="pair">
-    <figure><svg id="side" viewBox="-215 -80 380 208" role="img" aria-label="Cyberus from its right side"></svg></figure>
-    <figure><svg id="back" viewBox="-148 -80 296 208" role="img" aria-label="Cyberus from behind"></svg></figure>
+    <figure><svg id="side" viewBox="-228 -116 396 244" role="img" aria-label="Cyberus from its right side"></svg></figure>
+    <figure><svg id="front" viewBox="-160 -116 320 244" role="img" aria-label="Cyberus from the front"></svg></figure>
   </div>
 </section>
 
@@ -413,33 +413,64 @@ function draw(v) {
     return [s * (HY + OFF * Math.cos(a) + D * Math.sin(a)), D * Math.cos(a) - OFF * Math.sin(a)]; };
   const fl = foot("FL", -1), fr = foot("FR", 1);
   const roll = v.tilt ? v.tilt[0] : live && !$("b_trot").textContent.startsWith("Stop") ? Math.atan((fr[1] - fl[1] ) / (fr[0] - fl[0])) * -57.3 : 0;
-  const ink = live ? "#16211f" : "#8d9a96", far = live ? "#7c8b87" : "#b3beba", shell = live ? "#fff" : "#eef1f0";
-  const servo = c => !live ? "#cbd3d0" : c === ink ? "#e8632b" : "#dcae97", link = c => c === ink ? shell : "#e9edec";
-  const links = (lines, c) => lines.map(l => path(l, 12, c)).join("") + lines.map(l => path(l, 7, link(c))).join("");
-  const dot = (p, r, fill, c, w) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${fill}" stroke="${c}" stroke-width="${w}"/>`;
-  const box = (x, y, w, h, fill, c, sw, r) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${c}" stroke-width="${sw}"/>`;
+  // colours: [outline, printed parts, links, servos and feet, brass]. Dimmer for the far side and while the motors are off
+  const near = live ? ["#16211f", "#f1f4f3", "#fff", "#232a29", "#c79a3a"] : ["#8d9a96", "#e9edec", "#eef1f0", "#b1bbb8", "#cfc7b3"];
+  const far = live ? ["#75837f", "#ccd3d1", "#d3dad8", "#66726f", "#b5a67f"] : ["#b3beba", "#dfe5e3", "#e2e7e5", "#c6cecb", "#d3cfc2"];
+  const f1 = n => n.toFixed(1);
+  const dot = (p, r, fill, c, w = 1.2) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${fill}" stroke="${c}" stroke-width="${w}"/>`;
+  const box = (x0, y0, x1, y1, fill, c, r = 1, w = 1.2) => `<rect x="${f1(x0)}" y="${f1(y0)}" width="${f1(x1 - x0)}" height="${f1(Math.max(1, y1 - y0))}" rx="${r}" fill="${fill}" stroke="${c}" stroke-width="${w}"/>`;
+  const shape = (d, fill, c, w = 1.2) => `<path d="${d}" fill="${fill}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+  const bolt = (p, C) => dot(p, 2.6, C[3], C[0], .6);
 
   // each view also shows the other tilt: a leg on the low side is drawn lower
   const lift = n => { const f = foot(n, n[1] === "L" ? -1 : 1), r = roll / 57.3;
     return f[0] * Math.sin(r) + f[1] * Math.cos(r) - reach(n); };
   const drop = n => HIP[n] * Math.sin(pitch / 57.3);
-  const leg = (n, c) => { const l = L(n), S = p => [HIP[n] - p[0], -p[1] + lift(n)];
-    const [hx, hy] = S([0, 0]);
-    return box(hx - 67, hy - 17, 84, 34, link(c), c, 2.5, 4) + box(hx - 60, hy - 10, 20, 20, servo(c), c, 1.5, 2) + box(hx - 10, hy - 10, 20, 20, servo(c), c, 1.5, 2) +
-      links([[S([0, 0]), S(l.P1), S(l.P0)], [S([50, 0]), S(l.P2), S(l.P0), S(l.T)]], c) +
-      [[0, 0], [50, 0], l.P1, l.P2, l.P0].map(p => dot(S(p), 2, c, c, 0)).join("") + dot(S(l.T), l.down ? 11 : 9, l.down ? c : shell, c, 3); };
   const low = (pts, deg) => Math.max(...pts.map(p => p[0] * Math.sin(deg / 57.3) + p[1] * Math.cos(deg / 57.3)));
-  const ys = low(["FR", "RR", "FL", "RL"].map(n => [HIP[n] - L(n).T[0], -L(n).T[1] + lift(n)]), pitch);
-  const floor = () => `<line x1="-210" x2="210" y1="122" y2="122" stroke="#53625f" stroke-width="2"/>`;
-  $("side").innerHTML = floor() + `<g transform="translate(0 ${(110 - ys).toFixed(1)}) rotate(${pitch})">` + leg("FL", far) + leg("RL", far) +
-    `<path d="M-150 -24 H34 L62 -42 H136 V18 H-150 Z" fill="${shell}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>` +
-    box(136, -24, 7, 14, ink, ink, 0, 1) + leg("FR", ink) + leg("RR", ink) + `</g>`;
+  // a heavier floor line under each foot that carries weight
+  const floor = feet => `<path d="M-228 122H228" stroke="#53625f" stroke-width="1.5"/>` + feet.map(([x, c]) => `<path d="M${f1(x - 13)} 123.5h26" stroke="${c}" stroke-width="4"/>`).join("");
+  const turn = (p, deg) => p[0] * Math.cos(deg / 57.3) - p[1] * Math.sin(deg / 57.3);
 
-  const behind = (n, s, c) => { const a = L(n).ab / 57.3, z0 = drop(n), q = foot(n, s), f = [q[0], q[1] + z0], k = [s * (HY + OFF * Math.cos(a)), z0 - OFF * Math.sin(a)], d = L(n).down;
-    return links([[[s * HY, z0], k, f]], c) + box(s * HY - 11, z0 - 13, 22, 26, servo(c), c, 2, 2) + dot(f, d ? 11 : 9, d ? c : shell, c, 3); };
-  const yb = low([["FL", -1], ["FR", 1], ["RL", -1], ["RR", 1]].map(([n, s]) => { const f = foot(n, s); return [f[0], f[1] + drop(n)]; }), roll);
-  $("back").innerHTML = floor() + `<g transform="translate(0 ${(110 - yb).toFixed(1)}) rotate(${roll})">` + behind("FL", -1, far) + behind("FR", 1, far) +
-    box(-72, -48, 144, 62, shell, ink, 3, 3) + behind("RL", -1, ink) + behind("RR", 1, ink) + `</g>`;
+  // a link: a bar with round ends, drawn as one outline
+  const bar = (pts, w, ends, C) => path(pts, w + 2.4, C[0]) + ends.map(p => dot(p, 15.7, C[2], C[0], 2.4)).join("") + path(pts, w, C[2]) + ends.map(p => dot(p, 15.7, C[2], "none", 0)).join("");
+  const at = (n, p) => [HIP[n] - p[0], -p[1] + lift(n)];
+  const leg = (n, C) => { const l = L(n), S = p => at(n, p), [x, y] = S([0, 0]), B = S([50, 0]), P1 = S(l.P1), P2 = S(l.P2), P0 = S(l.P0), T = S(l.T);
+    return box(x - 68, y - 39, x + 18.5, y + 20, C[1], C[0], 4) + box(x - 62, y - 35, x + 13, y + 12, C[3], C[0], 2) + box(x - 38, y - 38, x - 12, y + 15, C[1], "none", 0) +
+      bar([[x, y], P1], 22, [], C) + bar([B, P2], 22, [], C) +                          // the two driven arms
+      path([P0, T], 18.4, C[0]) + path([P0, T], 16, C[2]) + dot(T, 19.4, C[3], C[0]) +  // foot
+      bar([P2, P0], 16, [P2], C) + bar([P1, P0], 16, [P1, P0], C) +
+      [P1, P2, P0].map(p => dot(p, 10.8, "none", C[0], 1) + bolt(p, C)).join("") + bolt(T, [C[1], 0, 0, C[3]]) +
+      `<g transform="translate(${f1(x)} ${f1(y)})">` +                                 // outboard bracket, with its window
+      `<path fill-rule="evenodd" d="M-34 -43.3H-15.7A6 6 0 0 1 -10.5 -40.3L9.4 -5.3A10.8 10.8 0 0 1 0 10.8H-49.8A10.8 10.8 0 0 1 -59.2 -5.3L-39.3 -40.3A6 6 0 0 1 -34 -43.3ZM-32 -31a4 4 0 0 0 -4 4V-1a4 4 0 0 0 4 4h14a4 4 0 0 0 4 -4V-27a4 4 0 0 0 -4 -4Z" fill="${C[2]}" stroke="${C[0]}" stroke-width="1.4"/>` +
+      box(-30.5, -30, -19.5, 2, C[2], C[0], 0, 1) + [[-34, -37.3], [-15.7, -37.3], [-49.8, 0], [0, 0]].map(p => bolt(p, C)).join("") + `</g>`; };
+  const body = C => shape("M-139.7 26H97.7V-72H87.6V-84H43.9L-5.9 -55H-81.4L-139.7 -32Z", C[1], C[0], 1.6) + box(97.7, -48, 99.6, -38, C[3], C[0], 0) +
+    shape("M46.7 -67.5H60.7V-37H29.4V-57.4Z", "#dfe4e2", C[0]) + box(29.4, -56.5, 60.7, -37, C[3], C[0], 0) + box(59, -80.5, 71, -76, "#dfe4e2", C[0], 1, 1) +
+    [[47.5, -74.3], [82, -74.3], [87.6, -61.8], [20.2, -63.8], [-10.7, -51.4], [-45.3, -49.4], [-90.3, -48.2], [-104.3, -42.6], [-26.4, 20.9], [-16.4, 20.9]].map(p => bolt(p, C)).join("") +
+    // side to side servos and their mounts
+    box(-67.8, -43.4, -28, -2.8, C[3], C[0]) + box(-12.4, -43.4, 26.9, -2.8, C[3], C[0]) + box(-62.6, .8, -22.8, 11.6, C[1], C[0]) + box(-17.6, .8, 21.8, 11.6, C[1], C[0]) +
+    box(-27.6, -46.6, -22.8, 1.5, C[2], C[0]) + box(-17.6, -46.6, -12.8, 1.5, C[2], C[0]);
+  const all = ["FR", "RR", "FL", "RL"], down = n => live && L(n).down;
+  const toe = n => at(n, L(n).T), ys = low(all.map(toe), pitch);
+  $("side").innerHTML = floor(all.filter(down).map(n => [turn(toe(n), pitch), n[1] === "L" ? far[0] : near[0]]).reverse()) +
+    `<g transform="translate(0 ${f1(102 - ys)}) rotate(${pitch})">` + leg("FL", far) + leg("RL", far) + body(near) + leg("RR", near) + leg("FR", near) + `</g>`;
+
+  // from the front, so its right side is on the left
+  const sd = n => n[1] === "L" ? 1 : -1, sole = n => { const f = foot(n, sd(n)); return [f[0], f[1] + drop(n)]; };
+  const front = (n, C) => { const l = L(n), d = p => DROP - p[1], D = reach(n);
+    return `<g transform="translate(${sd(n) * HY} ${f1(drop(n))}) scale(${sd(n)} 1) rotate(${f1(-l.ab)})">` +
+      box(17, 0, 23, d(l.P2) + 13, C[2], C[0]) + box(23, Math.min(d(l.P1), d(l.P2)) - 14, 30, D - 8, C[2], C[0]) + box(30, d(l.P1) - 14, 36.6, d(l.P0) + 14, C[2], C[0]) +
+      box(17.5, D - 18.5, 37, D + 19.5, C[3], C[0], 6) +
+      box(12, -26.5, 37, -21.3, C[4], C[0], 0) + box(25.7, 4, 42, 24, C[2], C[0], 3) + box(36.6, -29, 42, 24, C[2], C[0]) +
+      shape("M-16 -25L-10 -32H8L12 -25Z", C[1], C[0]) + box(-20.3, -25.6, 12.4, 27.5, C[1], C[0], 2) + box(-12, -14.7, 7.7, 17, C[3], C[0], 4) + `</g>`; };
+  const C = near, text = (y, size, t) => `<text y="${y}" font-size="${size}" font-weight="600" text-anchor="middle" fill="${C[0]}">${t}</text>`;
+  const face = [-1, 1].map(s => box(s * 63 - 7, -17, s * 63 + 7, 15, C[1], C[0]) + [-60, -49, -37, 27, 34].map(y => box(s * 57.5 - 2, y - 2.5, s * 57.5 + 2, y + 2.5, C[3], C[0], 1, .6)).join("")).join("") +
+    box(-56.4, -69, 56.4, 39, C[1], C[0], 2, 1.6) + shape("M-56.4 -57H56.4", "none", C[0]) + box(-52.6, -55, 52.6, -3, C[2], C[0], 3) +
+    [-29.6, 29.6].map(x => dot([x, -29.4], 12.8, C[2], C[0]) + dot([x, -29.4], 8, C[3], C[0]) + dot([x - 2.4, -32], 1.9, C[2], "none", 0)).join("") +
+    shape("M-42 0H42V8H51V25H42V36H-42V25H-51V8H-42Z", C[2], C[0], 1) + [-47, 47].map(x => bolt([x, 16.5], C)).join("") +
+    text(13, 14, "Cyberus,") + text(23.5, 9, "The Robot Dog") + text(32, 5, "Made by Simon.");
+  const yb = low(all.map(sole), -roll);
+  $("front").innerHTML = floor(all.filter(down).map(n => [turn(sole(n), -roll), n[0] === "R" ? far[0] : near[0]]).reverse()) +
+    `<g transform="translate(0 ${f1(102 - yb)}) rotate(${-roll})">` + front("RL", far) + front("RR", far) + `<g transform="translate(0 ${f1(drop("FR"))})">${face}</g>` + front("FL", near) + front("FR", near) + `</g>`;
 }
 
 function post(p, body) {
