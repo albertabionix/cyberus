@@ -51,17 +51,4 @@ open it: set `WEB_HOST = "192.168.55.1"` in `config.py` to allow USB only.
 3. **Walk in the air.** Stand up, then push the pad: each foot should sweep back on the ground line and lift going
    forward.
 4. **On the floor.** Start on its belly, legs folded. Stand up, then walk at the lowest top speed.
-
-## Safety
-- Stand up refuses if a servo doesn't answer or reads outside 0 to 1000, or a leg can't close.
-- The policy won't start unless the IMU is fresh and the robot is level. It E-stops above 35° tilt or on IMU data
-  older than 0.1 s.
-- The page sends a heartbeat at 10 Hz. Without it for 0.5 s, the robot stops walking and stands.
-- E-stop (button or Space), Release all motors and Ctrl-C all cut torque: the robot drops. Sit down first.
-- Single motors only move while the motors are off, at up to 60°/s.
-
-## Limits
-- Commands go out at 20 Hz with no position feedback. That is the 9600-baud ceiling.
-- The battery voltage is only displayed, red below 10.5 V. Nothing stops the robot when it's low.
-- Top speed is 0.15 m/s at 1.5 Hz. `FREQ = 2.0` in `config.py` gives 0.2 m/s, near the servos' top speed.
-- A horn that slips one tooth still passes the startup check. Recalibrate a leg after a crash.
+5. 
