@@ -1,7 +1,7 @@
 """Run the trained trot policy on Cyberus, from the bring-up web page.
 
-Same page, same buttons as web.py, plus a Gait choice: "RL policy" makes Trot start the learned policy,
-"Open loop" makes it start the bring-up trot. Switch while not trotting. Stand, Sit, E-STOP, the drag pad,
+Same page, same buttons as web.py, plus a Gait choice: the drag pad walks with the learned policy or with the
+bring-up trot, and the robot stands again once the pad is let go. Switch while standing. Stand, Sit, E-STOP, the pad,
 the heartbeat watchdog, the motor panel, calibration and torque-off on Ctrl-C all work as before.
 If the IMU does not answer at startup, the runner starts with the open-loop gait only.
 
@@ -44,6 +44,7 @@ from policy_np import Policy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TILT_STOP = math.radians(35.0)          # E-stop above this body tilt
+AUTO_STOP_S = 1.0                  # stand this long after the pad is let go
 IMU_MAX_AGE = 0.1                       # s
 
 
@@ -210,7 +211,7 @@ class PolicyRobot(R.Robot):
             if self.state == "STAND" and ("trot" in reqs or (sideways and not reqs)):
                 with self.lock:
                     self.requests = [r for r in self.requests if r != "trot"]
-                self._start_policy()
+                self._start_policy(auto="trot" not in reqs)
                 return
             if self.state == "POLICY":
                 return self._policy_tick()
@@ -218,10 +219,12 @@ class PolicyRobot(R.Robot):
         if self.state == "TROT":          # the bring-up started its own trot (e.g. auto-start on Forward)
             self.trot = None
             self._set("STAND")
-            self._start_policy()
+            self._start_policy(auto=self.auto_trot)
 
     # ---------------------------------------------------------------- policy state
-    def _start_policy(self):
+    def _start_policy(self, auto=False):
+        """auto: started by a walk command, so stand again when it returns to zero. The trot command
+        instead steps in place until it is sent again."""
         with self.lock:
             alive = time.monotonic() - self.last_cmd < BC.WATCHDOG_S
         if not alive:
@@ -233,7 +236,8 @@ class PolicyRobot(R.Robot):
             return self._say(f"refused: IMU data {age:.2f} s old")
         if math.acos(max(-1.0, min(1.0, -g[2]))) > math.radians(10):
             return self._say("refused: robot not level (IMU), check imu_cal.json")
-        self.pc = dict(phase=0.0, last=np.zeros(12), vx=0.0, vy=0.0, wz=0.0, stopping=False, k=0, log=None, t0=time.monotonic())
+        self.pc = dict(phase=0.0, last=np.zeros(12), vx=0.0, vy=0.0, wz=0.0, stopping=False, k=0, log=None, t0=time.monotonic(),
+                       auto=auto, let_go=False, still=None)
         if self.logdir:
             os.makedirs(self.logdir, exist_ok=True)
             f = open(os.path.join(self.logdir, time.strftime("policy_%Y%m%d_%H%M%S.csv")), "w", newline="")
@@ -260,9 +264,17 @@ class PolicyRobot(R.Robot):
         if "estop" in reqs:
             self._stop_policy("estop")
             return self.estop()
-        if ("trot" in reqs or "sit" in reqs or not alive) and not pc["stopping"]:
-            pc["stopping"] = True
+        if ("trot" in reqs or "sit" in reqs or not alive) and (not pc["stopping"] or pc["let_go"]):
+            pc["stopping"], pc["let_go"] = True, False
             self._say("stopping" + ("" if alive else ": lost the web page"))
+        if pc["auto"] and (not pc["stopping"] or pc["let_go"]):
+            if abs(vx_t) > 0.005 or abs(vy_t) > 0.005 or abs(wz_t) > 0.02:
+                pc["still"], pc["stopping"], pc["let_go"] = None, False, False      # pushed again: walk on
+            else:
+                pc["still"] = pc["still"] or time.monotonic()
+                if time.monotonic() - pc["still"] > AUTO_STOP_S and not pc["stopping"]:
+                    pc["stopping"] = pc["let_go"] = True
+                    self._say("stopping")
         if pc["stopping"]:
             vx_t = vy_t = wz_t = 0.0
         vx_t = min(max(vx_t, C.VX_RANGE[0]), C.VX_RANGE[1])

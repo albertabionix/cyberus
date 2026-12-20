@@ -73,9 +73,9 @@ Anyone on the same network can open this page. Set `WEB_HOST = "192.168.55.1"` i
    - Then, for each leg, push the foot up, then forward, then outward, about 2 cm each, pressing Enter at each. These pushes give each servo's direction.
    - If it prints `NOT COVERED`, it says how many spline teeth to move that horn and which way. Then redo that leg, for example `python3 calibrate.py RR`.
 3. **Stand and trot in the air**, still on the stand.
-   - Run `python3 run_policy.py`, press Stand up, then Step in place, then push the pad up.
+   - Run `python3 run_policy.py`, press Stand up, then push the pad up.
    - Each foot should sweep rearward on the ground line and lift on the way forward.
-4. **On the floor.** Start with the robot on its belly and the legs folded under it. Stand, trot in place, then walk slowly.
+4. **On the floor.** Start with the robot on its belly and the legs folded under it. Stand, then walk with the top speed at its lowest.
 
 ## Safety behaviour
 - **Walking with the policy refuses to start** if IMU data is stale or the robot is not level. It E-stops on a tilt above 35 deg or IMU data older than 0.1 s.
@@ -90,5 +90,5 @@ Anyone on the same network can open this page. Set `WEB_HOST = "192.168.55.1"` i
 - The battery voltage is only shown, with a warning under 10.5 V. Nothing stops the robot when it is low.
 - 20 Hz open-loop position commands. That is the controller's 9600-baud ceiling.
 - Trot: the optimised 50 mm stride at 1.5 Hz, 0.15 m/s, trapezoidal swing, 20 mm lift. Peak pitch joint speed is 4.0 rad/s against the HX-35HM's 5.51 rad/s no-load speed. The full design trot (2 Hz, 0.2 m/s) is `FREQ = 2.0` in `config.py`, at 96 % of the no-load speed.
-- Step in place marches on the spot. Drag the pad or hold W to walk.
+- Drag the pad or hold W to walk. The robot stands again about a second after you let go.
 - A horn that slips one tooth still gives a five-bar that closes, so the startup check can't catch it. Recalibrate a leg after any crash.
