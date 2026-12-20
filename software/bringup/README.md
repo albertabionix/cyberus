@@ -1,94 +1,67 @@
 # Cyberus robot code
 
-Stand, walk with the learned policy, hold poses, calibrate and move single motors from a web page served by the Jetson.
-Needs `python3-serial` and `python3-numpy`.
+Runs on the Jetson. `run_policy.py` drives the robot and serves the control page.
 
-| File | Job |
+| Files | Job |
 |---|---|
-| `config.py` | Port, servo IDs, stance, gait and safety settings |
-| `bus.py` | Hiwonder Bus Servo Controller protocol (9600 baud) |
-| `kinematics.py` | Five-bar FK/IK and linkage validity rules |
-| `joints.py` | Servo counts to joint angles through `calibration.json` |
-| `gait.py` | Open-loop diagonal trot |
-| `robot.py` | Stand up, stand, trot, sit, E-stop |
-| `manual.py` | Individual servo jog and torque on/off (only while idle) |
-| `run_policy.py` | Runs the learned policy, the poses and the web page. Run this |
-| `web.py` | The web server. Run by itself, it gives the open-loop trot only and needs no IMU |
-| `policy.npz`, `policy_np.py` | The trained policy and its numpy forward pass |
-| `rlcfg.py`, `trot.py`, `legkin.py`, `geometry.json` | Shared with `../training`. Update them with `make_deploy.py` |
-| `icm20948.py` | IMU reader, attitude filter and IMU calibration |
-| `poses.py` | The static poses |
-| `calibration.json` | Joint calibration of our robot. Every robot needs its own |
-| `static/index.html` | Control page |
-| `calibrate.py` | One-time joint calibration in the pose of `docs/leg-calibration-pose.svg` |
-| `calib_web.py` | The same calibration, run from the page (Motors and calibration, then Calibrate) |
-| `reseat.py` | Re-seat a horn with the servo held at its centring count, then re-zero |
-| `rezero.py` | Re-zero single joints after moving a horn (one pose, no pushes) |
-| `check_margins.py` | Checks every servo has room for the stand-up, trot and turns (reads calibration only) |
-| `check_reach.py` | Checks the calibration covers walking in every direction and all poses |
-| `report.py` | Calibration analysis used by the tools above |
-| `scan.py` | Battery and servo counts. `python3 scan.py off` turns torque off |
-| `selftest.py` | Offline test |
+| `run_policy.py` | Main program: policy, poses, safety stops, web page |
+| `web.py` | Web server. Run alone, it has the fixed gait only and needs no IMU |
+| `robot.py`, `gait.py`, `poses.py` | Stand, sit, fixed gait, poses, E-stop |
+| `bus.py`, `joints.py`, `kinematics.py`, `legkin.py` | Servo protocol, calibration, leg maths |
+| `icm20948.py` | IMU |
+| `config.py` | Port, servo IDs and gait settings |
+| `calibration.json` | Our robot's calibration. Every robot needs its own |
+| `policy.npz` and files shared with `../training` | Update with `make_deploy.py` |
+| `calibrate.py`, `rezero.py`, `reseat.py` | Calibrate all joints, re-zero one, or re-seat a horn |
+| `scan.py`, `check_reach.py`, `check_margins.py`, `selftest.py` | Read the servos, check a calibration, offline test |
 
-## Install on the Jetson
-From the `software` folder on your PC. If the robot already has this folder, keep its `calibration.json` and `imu_cal.json`.
+## Install
+From `software` on your PC. Keep the robot's `calibration.json` and `imu_cal.json` if it has them.
 ```powershell
 scp -r bringup cyberus@192.168.55.1:~/cyberus-bringup
-ssh cyberus@192.168.55.1
 ```
 On the Jetson:
 ```bash
 sudo apt install -y python3-serial python3-numpy
 cd ~/cyberus-bringup
-python3 selftest.py               # ends with ALL OK
-python3 scan.py                   # battery and 12 counts. ! = outside 0..1000
-python3 check_reach.py            # ends with ALL REACHABLE. Run it after every calibration
+python3 selftest.py      # ALL OK
+python3 scan.py          # battery and 12 servo counts
 ```
 
-## Set up the IMU
+## IMU
 ```bash
-sudo i2cdetect -y -r 7            # ICM-20948 shows at 68 or 69
-python3 icm20948.py               # raw readings, |a| close to 1.00 at rest
-python3 icm20948.py cal           # level, then rear lifted about 20 deg. Writes imu_cal.json
-python3 icm20948.py att           # nose down: gravity x goes positive
+sudo i2cdetect -y -r 7   # the ICM-20948 shows at 68 or 69
+python3 icm20948.py cal  # robot level, then rear lifted about 20 deg. Writes imu_cal.json
 ```
-Without the IMU, `run_policy.py` starts with the open-loop gait only.
+Without it, only the fixed gait works.
 
-## Run the web page
+## Run
 ```bash
-python3 run_policy.py --dry       # no motors, no IMU. Also works on a PC
-python3 run_policy.py             # the real robot
+python3 run_policy.py          # add --dry for no hardware, also on a PC
 ```
-Open `http://192.168.55.1:8080` in a browser on your PC (USB link), or `http://<Jetson Wi-Fi IP>:8080` on your phone.
+Open `http://192.168.55.1:8080` over USB, or the Jetson's Wi-Fi address on port 8080. Anyone on the network can
+open it: set `WEB_HOST = "192.168.55.1"` in `config.py` to allow USB only.
 
-Anyone on the same network can open this page. Set `WEB_HOST = "192.168.55.1"` in `config.py` to allow only the USB link.
+## First run
+1. **On a stand, check the motors.** In Motors and calibration, jog each servo. Red rows read outside 0 to 1000 and
+   can't move: turn those legs by hand.
+2. **Calibrate.** In the same panel, choose Calibrate and follow the steps, with the robot on its belly and the feet
+   clear. The pose is `docs/leg-calibration-pose.svg`. `calibrate.py` does the same from the terminal. If a joint is
+   `NOT COVERED`, it says how many spline teeth to move the horn. Then run `python3 check_reach.py`.
+3. **Walk in the air.** Stand up, then push the pad: each foot should sweep back on the ground line and lift going
+   forward.
+4. **On the floor.** Start on its belly, legs folded. Stand up, then walk at the lowest top speed.
 
-## Order of work
-1. **Motors panel, robot on a stand.** It works before calibration.
-   - Open "Motors and calibration" to see every servo's live count.
-   - Red rows sit outside 0..1000. They can't be commanded, so move those legs by hand until they read inside.
-   - Use the jog buttons to confirm each ID moves the joint you expect.
-2. **Calibrate.** From the page: open "Motors and calibration", choose Calibrate, tick the legs, press Start calibration and follow the steps (Capture pose, then Ready and Capture for each push). Or from the terminal, as below. See `docs/leg-calibration-pose.svg`. Stop `run_policy.py` with Ctrl-C, rest the robot on its belly on a flat table with the feet clear, and run `python3 calibrate.py`.
-   - Torque goes off. Put every leg in the calibration pose: arm 2 straight down, the coupler vertical, the leg plane vertical. Use a level or a square for the two vertical links. Press Enter once for all legs.
-   - Then, for each leg, push the foot up, then forward, then outward, about 2 cm each, pressing Enter at each. These pushes give each servo's direction.
-   - If it prints `NOT COVERED`, it says how many spline teeth to move that horn and which way. Then redo that leg, for example `python3 calibrate.py RR`.
-3. **Stand and trot in the air**, still on the stand.
-   - Run `python3 run_policy.py`, press Stand up, then push the pad up.
-   - Each foot should sweep rearward on the ground line and lift on the way forward.
-4. **On the floor.** Start with the robot on its belly and the legs folded under it. Stand, then walk with the top speed at its lowest.
-
-## Safety behaviour
-- **Walking with the policy refuses to start** if IMU data is stale or the robot is not level. It E-stops on a tilt above 35 deg or IMU data older than 0.1 s.
-- **Stand refuses** if a servo doesn't answer, a servo reads outside 0..1000, an arm is outside its limits, or a five-bar can't close.
-- **Stand starts gently.** It engages each servo where it already is, folds the feet, then rises over 2.5 s.
-- **The page sends a heartbeat at 10 Hz.** If it stops for 0.5 s (page closed, hidden or disconnected), the trot stops and the robot stands.
-- **E-STOP** (button or space bar) turns all torque off. So does "Release all motors". Expect the robot to drop onto its belly.
-- **Motor panel moves only work while idle.** They are relative to a fresh read, capped at 60 deg/s, and never touch a servo outside 0..1000. After calibration, they also respect the joint limits and five-bar closure.
-- **Ctrl-C turns torque off immediately.** Press Sit down first if the robot is standing.
+## Safety
+- Stand up refuses if a servo doesn't answer or reads outside 0 to 1000, or a leg can't close.
+- The policy won't start unless the IMU is fresh and the robot is level. It E-stops above 35° tilt or on IMU data
+  older than 0.1 s.
+- The page sends a heartbeat at 10 Hz. Without it for 0.5 s, the robot stops walking and stands.
+- E-stop (button or Space), Release all motors and Ctrl-C all cut torque: the robot drops. Sit down first.
+- Single motors only move while the motors are off, at up to 60°/s.
 
 ## Limits
-- The battery voltage is only shown, with a warning under 10.5 V. Nothing stops the robot when it is low.
-- 20 Hz open-loop position commands. That is the controller's 9600-baud ceiling.
-- Trot: the optimised 50 mm stride at 1.5 Hz, 0.15 m/s, trapezoidal swing, 20 mm lift. Peak pitch joint speed is 4.0 rad/s against the HX-35HM's 5.51 rad/s no-load speed. The full design trot (2 Hz, 0.2 m/s) is `FREQ = 2.0` in `config.py`, at 96 % of the no-load speed.
-- Drag the pad or hold W to walk. The robot stands again about a second after you let go.
-- A horn that slips one tooth still gives a five-bar that closes, so the startup check can't catch it. Recalibrate a leg after any crash.
+- Commands go out at 20 Hz with no position feedback. That is the 9600-baud ceiling.
+- The battery voltage is only displayed, red below 10.5 V. Nothing stops the robot when it's low.
+- Top speed is 0.15 m/s at 1.5 Hz. `FREQ = 2.0` in `config.py` gives 0.2 m/s, near the servos' top speed.
+- A horn that slips one tooth still passes the startup check. Recalibrate a leg after a crash.
