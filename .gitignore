@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+
+# training output. The run behind the shipped policy is kept
+software/training/runs/*
+!software/training/runs/omni-s1/
+
+# robot logs and ROS 2 build output
+software/bringup/logs/
+software/ros2_ws/build/
+software/ros2_ws/install/
+software/ros2_ws/log/
