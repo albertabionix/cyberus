@@ -20,15 +20,17 @@
   main { display: grid; height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); grid-template-columns: minmax(0, 1fr) clamp(390px, 38vw, 540px);
          grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "status drive" "views drive" "info drive" "tools drive"; }
   .status, .views, .info, .tools { background: var(--floor); padding: 0 28px; }
-  .status { grid-area: status; padding-top: 18px; position: relative; }
+  .status { grid-area: status; position: relative; }
+  .status > :is(h1, p):not(:empty, .sr) { padding-top: 14px; } .status > :not(:empty, .sr) ~ p { padding-top: 0 !important; }
   #battop { display: none; }
   .views { grid-area: views; display: grid; align-items: center; }
   .info { grid-area: info; padding-top: 12px; padding-bottom: 12px; }
   .drive { grid-area: drive; display: flex; flex-direction: column; gap: clamp(8px, 1.8vh, 16px); padding: 18px 24px; min-height: 0; }
 
   #say { font-size: 32px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; }
-  #next { color: var(--quiet); min-height: 1.4em; }
-  #err { color: var(--red); font-weight: 600; min-height: 1.4em; }
+  #next { color: var(--quiet); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #err { color: var(--red); font-weight: 600; }
   .pair { display: grid; grid-template-columns: 396fr 320fr; gap: 12px; height: 100%; min-height: 0; }
   .pair figure { min-height: 0; }
   .pair svg { width: 100%; height: 100%; display: block; }
@@ -41,9 +43,6 @@
   .facts dd + dd { font-size: 14px; font-weight: 400; color: var(--quiet); min-height: 1.4em; }
   .facts .low dd { color: var(--red); font-weight: 600; }
   h2 { font-size: 15px; font-weight: 600; margin: 8px 0 4px; }
-  #log { list-style: none; margin: 0; padding: 0; font-size: 13px; }
-  #log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #log time { color: var(--quiet); display: inline-block; width: 5.2em; font-variant-numeric: tabular-nums; }
 
   button { font: inherit; font-weight: 600; min-height: 46px; padding: 8px 12px; border: 2px solid var(--teal); border-radius: 4px;
            background: #fff; color: var(--teal); touch-action: manipulation; cursor: pointer;
@@ -78,8 +77,7 @@
   .seg button:focus-visible { z-index: 1; position: relative; }
   .hold kbd { font: inherit; font-weight: 400; }
   #pad text { font-size: 13px; fill: var(--quiet); text-anchor: middle; }
-  .touch { display: none; }
-  @media (hover: none) { .keys { display: none; } .touch { display: inline; } }
+  @media (hover: none) { .keys { display: none; } }
   .poses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .poses button { min-height: 36px; padding: 4px 2px; font-size: 13px; line-height: 1.15; border-width: 1px; }
 
@@ -132,10 +130,10 @@
   #calmsg { margin: 10px 0; }
   #calmsg:empty { margin: 0; }
 
-  @media (min-width: 821px) and (max-height: 760px) { #log li:nth-child(n+4) { display: none; } #b_power { min-height: 42px; } .poses button { min-height: 32px; } #estop { min-height: 52px; } }
+  @media (min-width: 821px) and (max-height: 760px) { #b_power { min-height: 42px; } .poses button { min-height: 32px; } #estop { min-height: 52px; } }
   @media (min-width: 821px) and (max-height: 640px) {
     :root { --bar: 34px; }
-    #logbox, #posebox h2 { display: none; } .status { padding-top: 10px; } .drive { padding-top: 12px; padding-bottom: 12px; }
+    #posebox h2 { display: none; } .drive { padding-top: 12px; padding-bottom: 12px; }
     #say { font-size: 26px; } .poses button { min-height: 29px; }
   }
   /* phones and small tablets: one scrolling column. The stop button sticks to the top once it gets there */
@@ -143,7 +141,7 @@
     .bar { padding: 0 16px; }
     main { display: flex; flex-direction: column; height: auto; }
     .drive { display: contents; }
-    .status { order: 0; padding: 10px 16px 0; }
+    .status { order: 0; padding: 0 100px 0 16px; min-height: 44px; }
     .views { order: 1; padding: 0 16px 10px; }
     #estop { order: 2; position: sticky; top: 8px; z-index: 3; margin: 12px 16px 0; }
     #b_power { order: 3; } .steer { order: 4; } .setting { order: 5; } #posebox { order: 6; }
@@ -193,18 +191,13 @@
   <button id="b_power" data-a="stand" disabled>Stand up</button>
 
   <div class="steer idle" id="steer">
-    <button class="hold" data-t="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19v-5a7 7 0 0 0-7-7H4M8.5 2.5 4 7l4.5 4.5"/></svg>Turn<br>left<kbd class="keys" aria-hidden="true">A</kbd></button>
+    <button class="hold" data-t="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19v-5a7 7 0 0 0-7-7H4M8.5 2.5 4 7l4.5 4.5"/></svg>Turn<br>left<kbd class="keys" aria-hidden="true">Q</kbd></button>
     <svg id="pad" viewBox="-110 -110 220 220" role="img" aria-label="Drag to walk in any direction">
       <circle r="106" fill="#fff" stroke="#004749" stroke-width="2"/>
-      <path d="M-17 -34 L-11 -42 H11 L17 -34 V38 H-17 Z" fill="none" stroke="#b4bfbc" stroke-width="2"/>
-      <g fill="#b4bfbc"><circle cx="-25" cy="-28" r="5"/><circle cx="25" cy="-28" r="5"/><circle cx="-25" cy="30" r="5"/><circle cx="25" cy="30" r="5"/></g>
-      <text class="touch" y="-86">Front</text>
-      <g class="keys" aria-hidden="true"><text y="-86">W</text><text y="97">S</text><g id="sidekeys"><text x="-93" y="5">Q</text><text x="93" y="5">E</text></g></g>
-      <line id="now" stroke="#b09b72" stroke-width="10" stroke-linecap="round" visibility="hidden"/>
-      <line id="arm" stroke="#004749" stroke-width="3"/>
-      <circle id="knob" r="20" fill="#004749"/>
+      <g class="keys" aria-hidden="true"><text y="-86">W</text><text y="97">S</text><g id="sidekeys"><text x="-93" y="5">A</text><text x="93" y="5">D</text></g></g>
+      <circle id="knob" r="23" fill="#004749"/>
     </svg>
-    <button class="hold" data-t="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-5a7 7 0 0 1 7-7h8M15.5 2.5 20 7l-4.5 4.5"/></svg>Turn<br>right<kbd class="keys" aria-hidden="true">D</kbd></button>
+    <button class="hold" data-t="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-5a7 7 0 0 1 7-7h8M15.5 2.5 20 7l-4.5 4.5"/></svg>Turn<br>right<kbd class="keys" aria-hidden="true">E</kbd></button>
   </div>
 
   <div class="setting"><label for="speed">Top speed</label>
@@ -221,13 +214,12 @@
   <button id="estop" data-a="estop" aria-keyshortcuts="Space">Emergency stop</button>
 </section>
 
-<section class="info" aria-label="Readings and events">
+<section class="info" aria-label="Readings">
   <dl class="facts">
     <div><dt>Commanded speed</dt><dd id="d_speed" class="none">&ndash;</dd><dd id="d_dir"></dd></div>
     <div id="f_tilt"><dt>Body tilt</dt><dd id="d_tilt" class="none">&ndash;</dd><dd id="d_tiltdir"></dd></div>
     <div id="f_batt"><dt>Battery</dt><dd id="d_batt" class="none">&ndash;</dd><dd id="d_battnote"></dd></div>
   </dl>
-  <div id="logbox" hidden><h2>Recent events</h2><ul id="log"></ul></div>
 </section>
 
 <div class="tools"><details id="maint"><summary>Motors and calibration</summary>
@@ -317,16 +309,17 @@ function loadConfig() {
   }).catch(() => {});
 }
 
-// ---------- state in words
+// ---------- state in words, for screen readers. Only a fault is shown on the page
+function status(say, next, fault) { setText("say", say); setText("next", next); $("say").classList.toggle("sr", !fault); }
 const WORDS = {
-  IDLE: ["Motors off", "Lay it on its belly, legs folded, then press Stand up."],
-  MOVING: ["Moving", ""],
-  STAND: ["Standing", ""],
-  POLICY: ["Walking", ""],
-  TROT: ["Walking", ""],
-  POSE: ["Holding a pose", "Choose Normal before walking."],
-  CALIBRATING: ["Calibrating", ""],
-  OFFLINE: ["Controller not running", ""],
+  IDLE: "Motors off",
+  MOVING: "Moving",
+  STAND: "Standing",
+  POLICY: "Walking",
+  TROT: "Walking",
+  POSE: "Holding a pose",
+  CALIBRATING: "Calibrating",
+  OFFLINE: "Controller not running",
 };
 function err(m) { $("err").textContent = m || ""; }
 function show(s) {
@@ -337,11 +330,11 @@ function show(s) {
   if (!known) loadConfig();
   if (!["IDLE", "CALIBRATING"].includes(s.state) && ["IDLE", "CALIBRATING"].includes(state)) $("maint").open = false;   // it moves: show the robot
   state = s.state; gait = s.gait || "open";
-  let [say, next] = WORDS[state] || [state, ""];
+  let say = WORDS[state] || state;
   if (state === "POSE" && s.pose) say = "Holding: " + s.pose;
-  if (s.calibrated === false && state === "IDLE") next = "Not calibrated. Open Motors and calibration, then Calibrate.";
   const walking = state === "POLICY" || state === "TROT";
-  setText("say", say); setText("next", next);
+  if (s.calibrated === false && state === "IDLE") status("Not calibrated", "Open Motors and calibration, then Calibrate.", true);
+  else status(say, "", state === "OFFLINE");
   if (/^(refused|error|E-STOP(?! \(button\)))/.test(s.msg || "") && state !== "MOVING") err(s.msg[0].toUpperCase() + s.msg.slice(1));
   else if (/^(Refused|Error|E-STOP|Check the Wi-Fi|Stop not received)/.test($("err").textContent)) err();
 
@@ -370,10 +363,6 @@ function show(s) {
   }
   fact("d_speed", w ? `${Math.hypot(w.vx || 0, w.vy || 0).toFixed(2)} m/s` : null, "\u2013");
   setText("d_dir", w ? (parts.join(", ") || "stepping in place").replace(/^./, c => c.toUpperCase()) : "");
-  const now = $("now"), on = w && (w.vx || w.vy);
-  now.setAttribute("visibility", on ? "visible" : "hidden");
-  if (on) { now.setAttribute("x2", -83 * (w.vy || 0) / (VY_MAX || 1)); now.setAttribute("y2", -83 * w.vx / (w.vx >= 0 ? VX_MAX : -VX_MIN)); }
-
   const v = s.view || {}, t = v.tilt;
   fact("d_tilt", t && `${Math.max(Math.abs(t[0]), Math.abs(t[1])).toFixed(0)}\u00b0`, "\u2013");
   const lean = t ? [[t[1], "nose down", "nose up"], [t[0], "to the right", "to the left"]].filter(([d]) => Math.abs(d) >= 0.5) : [];
@@ -386,9 +375,6 @@ function show(s) {
   setText("battop", s.batt ? `${low ? "Low battery, " : ""}${s.batt.toFixed(1)} V` : ""); $("battop").className = low ? "low" : "";
   lockTools();
   draw(v);
-  $("logbox").hidden = !(s.log && s.log.length);
-  if (s.log) $("log").replaceChildren(...s.log.slice(-6).reverse().map(([, at, m]) => {
-    const li = document.createElement("li"); li.append(el("time", at), m[0].toUpperCase() + m.slice(1)); return li; }));
 }
 function setText(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
 
@@ -486,7 +472,6 @@ function setKnob(x, y) { jx = x; jy = y; showKnob(-x, y); }
 function showKnob(left, fwd) {
   const m = canSteer() ? Math.max(1, Math.hypot(left, fwd)) : Infinity, x = -left / m * R, y = -fwd / m * R;
   for (const [a, v] of [["cx", x], ["cy", y]]) $("knob").setAttribute(a, v);
-  $("arm").setAttribute("x2", x); $("arm").setAttribute("y2", y);
 }
 function fromEvent(e) {
   const r = pad.getBoundingClientRect(), k = 220 / Math.min(r.width, r.height) / R;
@@ -518,15 +503,15 @@ $("speed").addEventListener("input", () => setText("speedv", $("speed").value + 
 // command and heartbeat at 10 Hz. The robot stops walking when these stop arriving.
 setInterval(() => {
   const has = (...k) => k.some(x => keys.has(x)) ? 1 : 0, k = $("speed").value / 100;
-  const fwd = (has("w", "arrowup") - has("s", "arrowdown")) || jy, left = (has("q") - has("e")) || -jx;
-  const t = (has("a", "arrowleft") - has("d", "arrowright")) || turn;
+  const fwd = (has("w", "arrowup") - has("s", "arrowdown")) || jy, left = (has("a") - has("d")) || -jx;
+  const t = (has("q", "arrowleft") - has("e", "arrowright")) || turn;
   if (finger === null) showKnob(gait === "rl" && VY_MAX ? left : 0, fwd);      // keys move the knob too
   document.querySelectorAll("button.hold").forEach(b => b.classList.toggle("held", canSteer() && t === +b.dataset.t));
   post("/cmd", { vx: k * (fwd >= 0 ? fwd * VX_MAX : -fwd * VX_MIN), vy: gait === "rl" ? k * left * VY_MAX : 0, wz: k * t * WZ_MAX });
 }, 100);
 setInterval(() => {
   if (performance.now() - lastSeen < 1500) return;
-  setText("say", "No connection"); setText("next", "The robot stops walking by itself after half a second.");
+  status("No connection", "The robot stops walking by itself after half a second.", true);
   state = ""; $("steer").classList.add("idle"); lockTools();
   document.querySelectorAll("#b_power, .poses button").forEach(b => { b.disabled = true; });
   if (!/^Stop not/.test($("err").textContent)) err("Check the Wi-Fi or the USB cable.");
