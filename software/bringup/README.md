@@ -73,7 +73,7 @@ Anyone on the same network can open this page. Set `WEB_HOST = "192.168.55.1"` i
    - Then, for each leg, push the foot up, then forward, then outward, about 2 cm each, pressing Enter at each. These pushes give each servo's direction.
    - If it prints `NOT COVERED`, it says how many spline teeth to move that horn and which way. Then redo that leg, for example `python3 calibrate.py RR`.
 3. **Stand and trot in the air**, still on the stand.
-   - Run `python3 run_policy.py`, press Stand, then Step in place, then push the pad up.
+   - Run `python3 run_policy.py`, press Stand up, then Step in place, then push the pad up.
    - Each foot should sweep rearward on the ground line and lift on the way forward.
 4. **On the floor.** Start with the robot on its belly and the legs folded under it. Stand, trot in place, then walk slowly.
 
@@ -84,7 +84,7 @@ Anyone on the same network can open this page. Set `WEB_HOST = "192.168.55.1"` i
 - **The page sends a heartbeat at 10 Hz.** If it stops for 0.5 s (page closed, hidden or disconnected), the trot stops and the robot stands.
 - **E-STOP** (button or space bar) turns all torque off. So does "Release all motors". Expect the robot to drop onto its belly.
 - **Motor panel moves only work while idle.** They are relative to a fresh read, capped at 60 deg/s, and never touch a servo outside 0..1000. After calibration, they also respect the joint limits and five-bar closure.
-- **Ctrl-C turns torque off immediately.** Press Sit first if the robot is standing.
+- **Ctrl-C turns torque off immediately.** Press Sit down first if the robot is standing.
 
 ## Limits
 - The battery voltage is only shown, with a warning under 10.5 V. Nothing stops the robot when it is low.

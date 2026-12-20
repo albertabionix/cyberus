@@ -34,6 +34,6 @@ ros2 launch cyberus_ros cyberus.launch.py dry:=true     # no motors
 sudo systemctl stop cyberus-web                         # only if the page runs as a service: it holds the servo port
 ros2 launch cyberus_ros cyberus.launch.py               # real motors
 ```
-Then use the page on port 8080. Ctrl-C cuts torque, so press Sit first.
+Then use the page on port 8080. Ctrl-C cuts torque, so press Sit down first.
 The launch file keeps ROS on this computer only. Run `export ROS_LOCALHOST_ONLY=1` before using `ros2`
 commands in another terminal.
